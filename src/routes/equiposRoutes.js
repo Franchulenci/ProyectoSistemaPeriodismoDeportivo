@@ -1,13 +1,12 @@
 const express = require('express');
-
-const {
-    obtenerEquipos,
-    obtenerEquipoPorId
-} = require('../controllers/equiposController');
+const c = require('../controllers/equiposController');
 
 const router = express.Router();
 
-router.get('/', obtenerEquipos);
-router.get('/:id', obtenerEquipoPorId);
+router.get('/', c.listar);
+router.post('/', c.crear);
+router.get('/:id', c.obtener);
+router.put('/:id', c.actualizar);
+router.delete('/:id', c.eliminar);
 
 module.exports = router;
