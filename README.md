@@ -2,7 +2,7 @@
 
 API REST del sistema de gestión de cobertura futbolística **Matchpoint** (periodismo deportivo). Node.js + Express 5 + SQL Server.
 
-El front es la aplicación Blazor de Matchpoint (ver [docs/integracion-blazor.md](docs/integracion-blazor.md)).
+El front es un panel web simple incluido en el proyecto (`public/index.html`, en `/panel`). Si más adelante querés usar la aplicación Blazor de Matchpoint, ver [docs/integracion-blazor.md](docs/integracion-blazor.md).
 
 ## Puesta en marcha
 
@@ -14,7 +14,8 @@ El front es la aplicación Blazor de Matchpoint (ver [docs/integracion-blazor.md
    npm start
    ```
    Si todo está bien, se ve `✅ Conectado a SQL Server` y `🚀 API Matchpoint corriendo en http://localhost:3000`.
-4. **Probar:** importá `postman/Matchpoint API.postman_collection.json` en Postman y ejecutala con el **Runner**: crea datos, prueba todos los endpoints (incluidos los errores) y al final lo borra todo.
+4. **Panel web (el front):** con la API corriendo, abrí **http://localhost:3000/panel**. Tiene una pestaña por módulo (equipos, jugadores, partidos, eventos, notas, artículos, estadísticas y predicciones) con formularios y botones, y a la derecha una consola que muestra la última petición con su respuesta.
+5. **Probar con Postman:** importá `postman/Matchpoint API.postman_collection.json` en Postman y ejecutala con el **Runner**: crea datos, prueba todos los endpoints (incluidos los errores) y al final lo borra todo.
 
 > Si SQL Server no acepta la conexión: en *SQL Server Configuration Manager* habilitá TCP/IP, y revisá que el puerto del `.env` sea el que usa tu instancia.
 
@@ -30,6 +31,7 @@ src/
   services/          lógica más grande: artículos, estadísticas, predicciones
   middlewares/       CORS y manejo central de errores
   utils/             validaciones, redacción de artículos, cálculo de predicciones
+public/index.html         panel web de pruebas (front), servido en /panel
 database/matchpoint.sql   tablas + datos de ejemplo
 postman/                  colección de Postman
 docs/                     guía de integración con Blazor

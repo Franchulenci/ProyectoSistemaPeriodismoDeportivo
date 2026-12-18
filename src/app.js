@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 
 const cors = require('./middlewares/cors');
@@ -19,9 +20,13 @@ app.use(express.json());
 
 app.get('/', (req, res) => {
     res.json({
-        mensaje: 'API Cobertura Futbolística (Matchpoint) funcionando'
+        mensaje: 'API Cobertura Futbolística (Matchpoint) funcionando',
+        panel: '/panel'
     });
 });
+
+// Panel web de pruebas (front simple): http://localhost:3000/panel
+app.use('/panel', express.static(path.join(__dirname, '..', 'public')));
 
 app.use('/equipos', equiposRoutes);
 app.use('/jugadores', jugadoresRoutes);

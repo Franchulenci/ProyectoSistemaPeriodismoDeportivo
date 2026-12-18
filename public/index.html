@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matchpoint · Panel de pruebas</title>
+<style>
+    :root {
+        --verde: #17653f;
+        --verde-claro: #e3f1ea;
+        --fondo: #f3f5f4;
+        --texto: #1d2a24;
+        --gris: #66736c;
+        --borde: #d8dfdb;
+        --rojo: #b3261e;
+        --rojo-claro: #fbe9e7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; background: var(--fondo); color: var(--texto); }
+    header { background: var(--verde); color: #fff; padding: 14px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    header h1 { margin: 0; font-size: 20px; }
+    header h1 span { font-weight: 400; opacity: .8; font-size: 14px; margin-left: 8px; }
+    .estado { font-size: 13px; padding: 4px 12px; border-radius: 99px; background: rgba(255,255,255,.18); }
+    .estado.ok::before { content: "● "; color: #7cffb2; }
+    .estado.mal::before { content: "● "; color: #ff9c95; }
+
+    nav { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 22px; background: #fff; border-bottom: 1px solid var(--borde); }
+    nav button { background: transparent; color: var(--texto); border: 1px solid transparent; }
+    nav button:hover { background: var(--verde-claro); }
+    nav button.activa { background: var(--verde); color: #fff; }
+
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; padding: 18px 22px; align-items: start; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+    h2 { margin: 0 0 14px; font-size: 22px; }
+    h3 { margin: 0 0 12px; font-size: 16px; }
+
+    .tarjeta { background: #fff; border: 1px solid var(--borde); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+    .barra h3 { margin: 0; margin-right: auto; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .ancho { grid-column: 1 / -1; }
+    label span { display: block; font-size: 12px; color: var(--gris); margin-bottom: 4px; }
+    input, select, textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 7px; width: 100%; background: #fff; color: var(--texto); }
+    textarea { resize: vertical; }
+    .filtro { display: flex; align-items: center; gap: 8px; }
+    .filtro span { margin: 0; }
+    .filtro select { width: auto; }
+
+    button { font: inherit; cursor: pointer; border: 0; border-radius: 7px; padding: 8px 14px; background: var(--verde); color: #fff; }
+    button:hover { filter: brightness(1.1); }
+    button.sec { background: var(--verde-claro); color: var(--verde); }
+    button.peligro { background: var(--rojo-claro); color: var(--rojo); }
+    .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .tabla-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 7px 9px; border-bottom: 1px solid var(--borde); text-align: left; vertical-align: top; }
+    th { font-size: 11px; color: var(--gris); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+    td.acc { white-space: nowrap; }
+    td.acc button { padding: 4px 9px; font-size: 12px; margin-right: 4px; }
+    .vacio { color: var(--gris); margin: 6px 0; }
+
+    .marcador { margin-top: 12px; font-size: 20px; font-weight: 600; }
+    .marcador small { font-size: 13px; font-weight: 400; color: var(--gris); margin-left: 8px; }
+    .nota { color: var(--gris); font-size: 13px; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .stat { background: var(--verde-claro); border-radius: 8px; padding: 10px 12px; }
+    .stat b { display: block; font-size: 22px; color: var(--verde); }
+    .stat span { font-size: 12px; color: var(--gris); }
+
+    .fila-prob { display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .barra-prob { height: 20px; background: var(--verde-claro); border-radius: 6px; overflow: hidden; }
+    .barra-prob i { display: block; height: 100%; background: var(--verde); }
+
+    .art { border: 1px solid var(--borde); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+    .art header { background: none; color: inherit; padding: 0; margin-bottom: 4px; }
+    .art pre { white-space: pre-wrap; font: inherit; margin: 8px 0 0; }
+
+    .consola { position: sticky; top: 12px; background: #14201a; color: #d7efe1; border-radius: 10px; padding: 14px; }
+    .consola h3 { color: #fff; }
+    .consola pre { margin: 6px 0 12px; max-height: 240px; overflow: auto; font-size: 12px; background: #0d1612; padding: 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-word; }
+    .consola .sub { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #8fb3a0; }
+    .metodo { font-weight: 700; padding: 2px 7px; border-radius: 5px; background: #2b4a3a; }
+    .codigo { font-weight: 700; margin-left: 6px; }
+    .codigo.ok { color: #7cffb2; }
+    .codigo.mal { color: #ff9c95; }
+
+    .aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px; background: #14201a; color: #fff; display: none; max-width: 90vw; z-index: 10; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+    .aviso.error { background: var(--rojo); }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>⚽ Matchpoint <span>panel de pruebas de la API</span></h1>
+    <div id="estado" class="estado">Conectando…</div>
+</header>
+
+<nav id="menu"></nav>
+
+<main>
+    <section id="vista"></section>
+
+    <aside class="consola">
+        <h3>Última petición a la API</h3>
+        <div id="peticion">Todavía no hiciste ninguna.</div>
+        <div class="sub">Body enviado</div>
+        <pre id="cuerpo">—</pre>
+        <div class="sub">Respuesta</div>
+        <pre id="respuesta">—</pre>
+    </aside>
+</main>
+
+<div id="aviso" class="aviso"></div>
+
+<script>
+// Si abrís este archivo directo desde el disco, apunta a la API local; si lo sirve la API (/panel), usa el mismo origen.
+const BASE = location.protocol === 'file:' ? 'http://localhost:3000' : '';
+
+const $ = (selector, raiz = document) => raiz.querySelector(selector);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const corto = (v) => {
+    if (v === null || v === undefined || v === '') return '—';
+    const t = String(v);
+    return t.length > 70 ? t.slice(0, 70) + '…' : t;
+};
+
+const ESTADOS = ['Programado', 'En juego', 'Finalizado', 'Suspendido'];
+const POSICIONES = ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'];
+const TIPOS_EVENTO = ['Gol', 'Penal', 'Gol en contra', 'Amarilla', 'Roja', 'Cambio'];
+
+const cache = { equipos: [], jugadores: [], partidos: [], notas: [] };
+const estado = { vista: null, params: null, editando: null, filas: [] };
+
+/* ---------- Comunicación con la API ---------- */
+
+function mostrarPeticion(metodo, ruta, body, status, datos) {
+    const ok = status >= 200 && status < 300;
+    $('#peticion').innerHTML =
+        `<span class="metodo">${esc(metodo)}</span> <code>${esc(ruta)}</code>` +
+        `<span class="codigo ${ok ? 'ok' : 'mal'}">${status || 'sin conexión'}</span>`;
+    $('#cuerpo').textContent = body !== undefined ? JSON.stringify(body, null, 2) : '—';
+    $('#respuesta').textContent = datos === null || datos === undefined ? '—' : JSON.stringify(datos, null, 2);
+}
+
+function pintarEstadoApi(conectada) {
+    const el = $('#estado');
+    el.className = 'estado ' + (conectada ? 'ok' : 'mal');
+    el.textContent = conectada ? 'API conectada' : 'API sin conexión';
+}
+
+async function api(metodo, ruta, body, { log = true } = {}) {
+    const opciones = { method: metodo, headers: {} };
+    if (body !== undefined) {
+        opciones.headers['Content-Type'] = 'application/json';
+        opciones.body = JSON.stringify(body);
+    }
+
+    let respuesta;
+    try {
+        respuesta = await fetch(BASE + ruta, opciones);
+    } catch (e) {
+        pintarEstadoApi(false);
+        const datos = { error: 'No se pudo conectar con la API. ¿Está corriendo npm start?' };
+        if (log) mostrarPeticion(metodo, ruta, body, 0, datos);
+        throw new Error(datos.error);
+    }
+
+    pintarEstadoApi(true);
+    let datos = null;
+    try { datos = await respuesta.json(); } catch (e) { datos = null; }
+
+    if (log) mostrarPeticion(metodo, ruta, body, respuesta.status, datos);
+
+    if (!respuesta.ok) {
+        const error = new Error((datos && datos.error) || `Error ${respuesta.status}`);
+        error.detalles = datos && datos.detalles;
+        throw error;
+    }
+    return datos;
+}
+
+let temporizador;
+function aviso(texto, esError = false) {
+    const el = $('#aviso');
+    el.textContent = texto;
+    el.className = 'aviso' + (esError ? ' error' : '');
+    el.style.display = 'block';
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => { el.style.display = 'none'; }, esError ? 6000 : 2800);
+}
+
+async function intentar(fn) {
+    try {
+        await fn();
+    } catch (e) {
+        aviso(e.message + (e.detalles ? ': ' + e.detalles.join(' · ') : ''), true);
+    }
+}
+
+async function cargarCache(...claves) {
+    await Promise.all(claves.map(async (k) => { cache[k] = await api('GET', '/' + k, undefined, { log: false }); }));
+}
+
+/* ---------- Opciones para los selects ---------- */
+
+const opcionesDe = (lista) => lista.map((v) => ({ v, t: v }));
+const optEquipos = () => cache.equipos.map((e) => ({ v: e.IdEquipo, t: e.Nombre }));
+const etiquetaPartido = (p) =>
+    `#${p.IdPartido} · ${p.Local} vs ${p.Visitante} (${p.Estado}${p.GolesLocal !== null && p.GolesLocal !== undefined ? ` ${p.GolesLocal}-${p.GolesVisitante}` : ''})`;
+const optPartidos = () => cache.partidos.map((p) => ({ v: p.IdPartido, t: etiquetaPartido(p) }));
+const optNotas = () => cache.notas.map((n) => ({ v: n.IdNota, t: `#${n.IdNota} · ${n.Titulo}` }));
+const htmlOpciones = (ops) => ops.map((o) => `<option value="${esc(o.v)}">${esc(o.t)}</option>`).join('');
+
+/* ---------- Definición de los módulos con CRUD ---------- */
+
+const RECURSOS = {
+    equipos: {
+        titulo: 'Equipos', ruta: '/equipos', id: 'IdEquipo', necesita: [],
+        campos: [
+            { n: 'nombre', l: 'Nombre', col: 'Nombre', req: true },
+            { n: 'pais', l: 'País', col: 'Pais', req: true },
+            { n: 'ciudad', l: 'Ciudad', col: 'Ciudad' },
+            { n: 'formacion', l: 'Formación (ej. 4-3-3)', col: 'Formacion' },
+            { n: 'escudo', l: 'Escudo (URL)', col: 'Escudo' }
+        ],
+        cols: [['IdEquipo', 'ID'], ['Nombre', 'Nombre'], ['Pais', 'País'], ['Ciudad', 'Ciudad'], ['Formacion', 'Formación']]
+    },
+    jugadores: {
+        titulo: 'Jugadores', ruta: '/jugadores', id: 'IdJugador', necesita: ['equipos'],
+        campos: [
+            { n: 'idEquipo', l: 'Equipo', col: 'IdEquipo', tipo: 'select', num: true, opciones: optEquipos, req: true },
+            { n: 'nombre', l: 'Nombre', col: 'Nombre', req: true },
+            { n: 'posicion', l: 'Posición', col: 'Posicion', tipo: 'select', opciones: () => opcionesDe(POSICIONES) },
+            { n: 'numero', l: 'Número', col: 'Numero', tipo: 'number', min: 1, max: 99 },
+            { n: 'fechaNacimiento', l: 'Fecha de nacimiento', col: 'FechaNacimiento', tipo: 'date' },
+            { n: 'nacionalidad', l: 'Nacionalidad', col: 'Nacionalidad' }
+        ],
+        cols: [['IdJugador', 'ID'], ['Nombre', 'Nombre'], ['Equipo', 'Equipo'], ['Posicion', 'Posición'], ['Numero', 'N°']],
+        filtro: { param: 'idEquipo', l: 'Equipo', opciones: optEquipos }
+    },
+    partidos: {
+        titulo: 'Partidos', ruta: '/partidos', id: 'IdPartido', necesita: ['equipos'],
+        campos: [
+            { n: 'idLocal', l: 'Local', col: 'IdLocal', tipo: 'select', num: true, opciones: optEquipos, req: true },
+            { n: 'idVisitante', l: 'Visitante', col: 'IdVisitante', tipo: 'select', num: true, opciones: optEquipos, req: true },
+            { n: 'fecha', l: 'Fecha y hora', col: 'Fecha', tipo: 'datetime-local', req: true },
+            { n: 'estadio', l: 'Estadio', col: 'Estadio' },
+            { n: 'estado', l: 'Estado (por defecto Programado)', col: 'Estado', tipo: 'select', opciones: () => opcionesDe(ESTADOS) },
+            { n: 'golesLocal', l: 'Goles local', col: 'GolesLocal', tipo: 'number', min: 0 },
+            { n: 'golesVisitante', l: 'Goles visitante', col: 'GolesVisitante', tipo: 'number', min: 0 }
+        ],
+        cols: [
+            ['IdPartido', 'ID'], ['Local', 'Local'], ['Visitante', 'Visitante'], ['Fecha', 'Fecha'], ['Estado', 'Estado'],
+            ['', 'Resultado', (f) => (f.GolesLocal !== null && f.GolesLocal !== undefined ? `${f.GolesLocal} - ${f.GolesVisitante}` : null)]
+        ],
+        filtro: { param: 'estado', l: 'Estado', opciones: () => opcionesDe(ESTADOS) },
+        acciones: [
+            { t: 'Eventos', f: (fila) => irA('eventos', { idPartido: fila.IdPartido }) },
+            { t: 'Predicción', f: (fila) => irA('predicciones', { idPartido: fila.IdPartido }) },
+            {
+                t: 'Finalizar', refresca: true,
+                f: async (fila) => {
+                    const body = { estado: 'Finalizado' };
+                    if (fila.GolesLocal === null || fila.GolesLocal === undefined) {
+                        const gl = prompt('Goles del local:', '0');
+                        if (gl === null) return;
+                        const gv = prompt('Goles del visitante:', '0');
+                        if (gv === null) return;
+                        body.golesLocal = Number(gl);
+                        body.golesVisitante = Number(gv);
+                    }
+                    await api('PUT', '/partidos/' + fila.IdPartido, body);
+                    aviso('Partido finalizado');
+                }
+            }
+        ]
+    },
+    notas: {
+        titulo: 'Notas', ruta: '/notas', id: 'IdNota', necesita: ['partidos'],
+        campos: [
+            { n: 'idPartido', l: 'Partido (opcional)', col: 'IdPartido', tipo: 'select', num: true, opciones: optPartidos },
+            { n: 'titulo', l: 'Título', col: 'Titulo', req: true },
+            { n: 'contenido', l: 'Contenido', col: 'Contenido', tipo: 'textarea', req: true },
+            { n: 'autor', l: 'Autor', col: 'Autor' }
+        ],
+        cols: [['IdNota', 'ID'], ['Titulo', 'Título'], ['Autor', 'Autor'], ['IdPartido', 'Partido'], ['Fecha', 'Fecha']],
+        filtro: { param: 'idPartido', l: 'Partido', opciones: optPartidos },
+        acciones: [
+            {
+                t: 'Generar artículo',
+                f: async (fila) => {
+                    const a = await api('POST', '/articulos/generar', { idNota: fila.IdNota });
+                    aviso(`Artículo #${a.IdArticulo} generado (mirá la pestaña Artículos)`);
+                }
+            }
+        ]
+    }
+};
+
+/* ---------- Vista genérica de CRUD ---------- */
+
+function campoHtml(c) {
+    const id = 'f_' + c.n;
+    let control;
+    if (c.tipo === 'select') {
+        control = `<select id="${id}" ${c.req ? 'required' : ''}><option value="">${c.req ? 'Elegí…' : '— ninguno —'}</option>${htmlOpciones(c.opciones())}</select>`;
+    } else if (c.tipo === 'textarea') {
+        control = `<textarea id="${id}" rows="4" ${c.req ? 'required' : ''}></textarea>`;
+    } else {
+        const limites = (c.min !== undefined ? ` min="${c.min}"` : '') + (c.max !== undefined ? ` max="${c.max}"` : '');
+        control = `<input id="${id}" type="${c.tipo || 'text'}"${limites} ${c.req ? 'required' : ''}>`;
+    }
+    return `<label class="${c.tipo === 'textarea' ? 'ancho' : ''}"><span>${esc(c.l)}${c.req ? ' *' : ''}</span>${control}</label>`;
+}
+
+function leerForm(campos) {
+    const body = {};
+    for (const c of campos) {
+        const valor = $('#f_' + c.n).value.trim();
+        if (valor === '') continue;
+        body[c.n] = c.tipo === 'number' || c.num ? Number(valor) : valor;
+    }
+    return body;
+}
+
+function tablaHtml(filas, r) {
+    if (!filas.length) return '<p class="vacio">No hay registros.</p>';
+
+    const encabezado = r.cols.map((c) => `<th>${esc(c[1])}</th>`).join('') + '<th></th>';
+    const cuerpo = filas.map((fila, i) => {
+        const celdas = r.cols.map((c) => `<td>${esc(corto(c[2] ? c[2](fila) : fila[c[0]]))}</td>`).join('');
+        const extra = (r.acciones || []).map((a, j) => `<button class="sec" data-a="x${j}" data-i="${i}">${esc(a.t)}</button>`).join('');
+        return `<tr>${celdas}<td class="acc">${extra}<button class="sec" data-a="editar" data-i="${i}">Editar</button><button class="peligro" data-a="eliminar" data-i="${i}">Eliminar</button></td></tr>`;
+    }).join('');
+
+    return `<table><thead><tr>${encabezado}</tr></thead><tbody>${cuerpo}</tbody></table>`;
+}
+
+async function vistaCrud(clave) {
+    const r = RECURSOS[clave];
+    await cargarCache(...r.necesita);
+    estado.editando = null;
+
+    const filtro = r.filtro
+        ? `<label class="filtro"><span>${esc(r.filtro.l)}</span><select id="filtro"><option value="">Todos</option>${htmlOpciones(r.filtro.opciones())}</select></label>`
+        : '';
+
+    $('#vista').innerHTML = `
+        <h2>${esc(r.titulo)}</h2>
+        <div class="tarjeta">
+            <h3 id="tituloForm">Nuevo registro</h3>
+            <form id="form" class="rejilla">
+                ${r.campos.map(campoHtml).join('')}
+                <div class="acciones ancho">
+                    <button type="submit" id="guardar">Guardar (POST)</button>
+                    <button type="button" class="sec" id="cancelar" hidden>Cancelar edición</button>
+                </div>
+            </form>
+        </div>
+        <div class="tarjeta">
+            <div class="barra"><h3>Listado</h3>${filtro}<button id="actualizar" class="sec">Actualizar (GET)</button></div>
+            <div id="tabla" class="tabla-scroll"></div>
+        </div>`;
+
+    const salirEdicion = () => {
+        estado.editando = null;
+        $('#form').reset();
+        $('#tituloForm').textContent = 'Nuevo registro';
+        $('#guardar').textContent = 'Guardar (POST)';
+        $('#cancelar').hidden = true;
+    };
+
+    const listar = async (log) => {
+        const f = $('#filtro');
+        const consulta = f && f.value ? `?${r.filtro.param}=${encodeURIComponent(f.value)}` : '';
+        estado.filas = await api('GET', r.ruta + consulta, undefined, { log });
+        $('#tabla').innerHTML = tablaHtml(estado.filas, r);
+    };
+
+    const refrescar = async () => {
+        await cargarCache('equipos', 'jugadores', 'partidos', 'notas');
+        await listar(false);
+    };
+
+    $('#form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        intentar(async () => {
+            const body = leerForm(r.campos);
+            if (estado.editando) {
+                await api('PUT', `${r.ruta}/${estado.editando}`, body);
+                aviso('Modificado correctamente');
+            } else {
+                await api('POST', r.ruta, body);
+                aviso('Creado correctamente');
+            }
+            salirEdicion();
+            await refrescar();
+        });
+    });
+
+    $('#cancelar').addEventListener('click', salirEdicion);
+    $('#actualizar').addEventListener('click', () => intentar(() => listar(true)));
+    if ($('#filtro')) $('#filtro').addEventListener('change', () => intentar(() => listar(true)));
+
+    $('#tabla').addEventListener('click', (e) => {
+        const boton = e.target.closest('button[data-a]');
+        if (!boton) return;
+        const fila = estado.filas[Number(boton.dataset.i)];
+        const accion = boton.dataset.a;
+
+        intentar(async () => {
+            if (accion === 'editar') {
+                estado.editando = fila[r.id];
+                for (const c of r.campos) {
+                    $('#f_' + c.n).value = fila[c.col] === null || fila[c.col] === undefined ? '' : fila[c.col];
+                }
+                $('#tituloForm').textContent = `Editando #${estado.editando} (los campos vacíos se mantienen)`;
+                $('#guardar').textContent = 'Guardar cambios (PUT)';
+                $('#cancelar').hidden = false;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+
+            if (accion === 'eliminar') {
+                if (!confirm('¿Eliminar este registro?')) return;
+                await api('DELETE', `${r.ruta}/${fila[r.id]}`);
+                aviso('Eliminado correctamente');
+                await refrescar();
+                return;
+            }
+
+            const extra = r.acciones[Number(accion.slice(1))];
+            await extra.f(fila);
+            if (extra.refresca) await refrescar();
+        });
+    });
+
+    await listar(false);
+}
+
+/* ---------- Eventos (minuto a minuto) ---------- */
+
+async function vistaEventos() {
+    await cargarCache('equipos', 'jugadores', 'partidos');
+
+    $('#vista').innerHTML = `
+        <h2>Eventos del partido</h2>
+        <div class="tarjeta">
+            <label><span>Partido</span>
+                <select id="e_partido"><option value="">Elegí un partido…</option>${htmlOpciones(optPartidos())}</select>
+            </label>
+            <div id="marcador" class="marcador"></div>
+        </div>
+        <div class="tarjeta" id="e_tarjeta" hidden>
+            <h3>Registrar evento (POST /eventos)</h3>
+            <p class="nota">Un gol suma al marcador y, si el partido estaba Programado, lo pasa a En juego. En un gol en contra, elegí el equipo del jugador que lo hizo: el gol le suma al rival.</p>
+            <form id="form" class="rejilla">
+                <label><span>Equipo *</span><select id="e_equipo" required></select></label>
+                <label><span>Jugador</span><select id="e_jugador"></select></label>
+                <label><span>Tipo *</span><select id="e_tipo" required>${htmlOpciones(opcionesDe(TIPOS_EVENTO))}</select></label>
+                <label><span>Minuto *</span><input id="e_minuto" type="number" min="0" max="130" required></label>
+                <label class="ancho"><span>Descripción</span><input id="e_descripcion" type="text"></label>
+                <div class="acciones ancho"><button type="submit">Registrar evento</button></div>
+            </form>
+        </div>
+        <div class="tarjeta">
+            <div class="barra"><h3>Línea de tiempo</h3><button id="actualizar" class="sec">Actualizar (GET)</button></div>
+            <div id="tabla" class="tabla-scroll"><p class="vacio">Elegí un partido para ver sus eventos.</p></div>
+        </div>`;
+
+    const selPartido = $('#e_partido');
+    const partidoActual = () => cache.partidos.find((p) => String(p.IdPartido) === selPartido.value);
+
+    const pintarMarcador = (p) => {
+        const gl = p.GolesLocal === null || p.GolesLocal === undefined ? '-' : p.GolesLocal;
+        const gv = p.GolesVisitante === null || p.GolesVisitante === undefined ? '-' : p.GolesVisitante;
+        $('#marcador').innerHTML = `${esc(p.Local)} ${gl} : ${gv} ${esc(p.Visitante)}<small>${esc(p.Estado)}</small>`;
+    };
+
+    const cargarJugadores = () => {
+        const idEquipo = $('#e_equipo').value;
+        const jugadores = cache.jugadores.filter((j) => String(j.IdEquipo) === idEquipo);
+        $('#e_jugador').innerHTML = '<option value="">— sin jugador —</option>' +
+            htmlOpciones(jugadores.map((j) => ({ v: j.IdJugador, t: `${j.Numero ? j.Numero + ' · ' : ''}${j.Nombre}` })));
+    };
+
+    const listarEventos = async (log) => {
+        const p = partidoActual();
+        if (!p) return;
+        const filas = await api('GET', `/eventos?idPartido=${p.IdPartido}`, undefined, { log });
+        $('#tabla').innerHTML = filas.length
+            ? `<table><thead><tr><th>Min</th><th>Tipo</th><th>Equipo</th><th>Jugador</th><th>Descripción</th></tr></thead><tbody>${
+                filas.map((f) => `<tr><td>${esc(f.Minuto)}'</td><td>${esc(f.Tipo)}</td><td>${esc(f.Equipo)}</td><td>${esc(corto(f.Jugador))}</td><td>${esc(corto(f.Descripcion))}</td></tr>`).join('')
+            }</tbody></table>`
+            : '<p class="vacio">Este partido todavía no tiene eventos.</p>';
+    };
+
+    const cambiarPartido = async () => {
+        const p = partidoActual();
+        $('#e_tarjeta').hidden = !p;
+        if (!p) {
+            $('#marcador').textContent = '';
+            $('#tabla').innerHTML = '<p class="vacio">Elegí un partido para ver sus eventos.</p>';
+            return;
+        }
+        pintarMarcador(p);
+        $('#e_equipo').innerHTML =
+            `<option value="">Elegí…</option><option value="${p.IdLocal}">${esc(p.Local)} (local)</option><option value="${p.IdVisitante}">${esc(p.Visitante)} (visitante)</option>`;
+        cargarJugadores();
+        await listarEventos(true);
+    };
+
+    selPartido.addEventListener('change', () => intentar(cambiarPartido));
+    $('#e_equipo').addEventListener('change', cargarJugadores);
+    $('#actualizar').addEventListener('click', () => intentar(() => listarEventos(true)));
+
+    $('#form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        intentar(async () => {
+            const body = {
+                idPartido: Number(selPartido.value),
+                idEquipo: Number($('#e_equipo').value),
+                tipo: $('#e_tipo').value,
+                minuto: Number($('#e_minuto').value)
+            };
+            if ($('#e_jugador').value) body.idJugador = Number($('#e_jugador').value);
+            if ($('#e_descripcion').value.trim()) body.descripcion = $('#e_descripcion').value.trim();
+
+            const r = await api('POST', '/eventos', body);
+            aviso('Evento registrado');
+
+            await cargarCache('partidos');
+            const p = partidoActual() || r.partido;
+            pintarMarcador(p);
+            selPartido.selectedOptions[0].textContent = etiquetaPartido(p);
+            $('#e_minuto').value = '';
+            $('#e_descripcion').value = '';
+            await listarEventos(false);
+        });
+    });
+
+    if (estado.params && estado.params.idPartido) {
+        selPartido.value = String(estado.params.idPartido);
+        await cambiarPartido();
+    }
+}
+
+/* ---------- Artículos ---------- */
+
+async function vistaArticulos() {
+    await cargarCache('notas', 'partidos');
+
+    $('#vista').innerHTML = `
+        <h2>Artículos</h2>
+        <div class="tarjeta">
+            <h3>Generar artículo (POST /articulos/generar)</h3>
+            <p class="nota">Elegí una nota, o un partido para armar un solo artículo con todas sus notas.</p>
+            <form id="form" class="rejilla">
+                <label><span>Desde una nota</span><select id="a_nota"><option value="">— ninguna —</option>${htmlOpciones(optNotas())}</select></label>
+                <label><span>O desde un partido</span><select id="a_partido"><option value="">— ninguno —</option>${htmlOpciones(optPartidos())}</select></label>
+                <div class="acciones ancho"><button type="submit">Generar artículo</button></div>
+            </form>
+        </div>
+        <div class="tarjeta">
+            <div class="barra"><h3>Artículos guardados</h3><button id="actualizar" class="sec">Actualizar (GET)</button></div>
+            <div id="lista"></div>
+        </div>`;
+
+    const listar = async (log) => {
+        const filas = await api('GET', '/articulos', undefined, { log });
+        $('#lista').innerHTML = filas.length
+            ? filas.map((a) => `
+                <article class="art">
+                    <header><strong>#${esc(a.IdArticulo)} · ${esc(a.Titulo)}</strong><button class="peligro" data-del="${esc(a.IdArticulo)}">Eliminar</button></header>
+                    <small class="nota">${esc(a.FechaGeneracion)}</small>
+                    <pre>${esc(a.Contenido)}</pre>
+                </article>`).join('')
+            : '<p class="vacio">Todavía no hay artículos.</p>';
+    };
+
+    $('#actualizar').addEventListener('click', () => intentar(() => listar(true)));
+
+    $('#form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        intentar(async () => {
+            const body = {};
+            if ($('#a_nota').value) body.idNota = Number($('#a_nota').value);
+            else if ($('#a_partido').value) body.idPartido = Number($('#a_partido').value);
+            else throw new Error('Elegí una nota o un partido');
+
+            const a = await api('POST', '/articulos/generar', body);
+            aviso(`Artículo #${a.IdArticulo} generado`);
+            await listar(false);
+        });
+    });
+
+    $('#lista').addEventListener('click', (e) => {
+        const boton = e.target.closest('button[data-del]');
+        if (!boton) return;
+        intentar(async () => {
+            if (!confirm('¿Eliminar este artículo?')) return;
+            await api('DELETE', '/articulos/' + boton.dataset.del);
+            aviso('Artículo eliminado');
+            await listar(false);
+        });
+    });
+
+    await listar(false);
+}
+
+/* ---------- Estadísticas ---------- */
+
+async function vistaEstadisticas() {
+    $('#vista').innerHTML = `
+        <h2>Estadísticas</h2>
+        <div class="barra"><button id="cargar">Actualizar (GET /estadisticas)</button></div>
+        <div id="est"></div>`;
+
+    const etiquetas = {
+        Equipos: 'Equipos', Jugadores: 'Jugadores', Partidos: 'Partidos', PartidosFinalizados: 'Finalizados',
+        PartidosProgramados: 'Programados', GolesTotales: 'Goles', PromedioGolesPorPartido: 'Goles por partido',
+        TarjetasAmarillas: 'Amarillas', TarjetasRojas: 'Rojas', Notas: 'Notas', Articulos: 'Artículos'
+    };
+
+    const cargar = async () => {
+        const d = await api('GET', '/estadisticas');
+        const resumen = Object.keys(etiquetas)
+            .map((k) => `<div class="stat"><b>${esc(d.resumen[k])}</b><span>${esc(etiquetas[k])}</span></div>`).join('');
+
+        const posiciones = d.tablaPosiciones.map((f, i) =>
+            `<tr><td>${i + 1}</td><td>${esc(f.Nombre)}</td><td>${f.PJ}</td><td>${f.PG}</td><td>${f.PE}</td><td>${f.PP}</td><td>${f.GF}</td><td>${f.GC}</td><td>${f.DG}</td><td><b>${f.Pts}</b></td></tr>`).join('');
+
+        const goleadores = d.goleadores.map((g, i) =>
+            `<tr><td>${i + 1}</td><td>${esc(g.Jugador)}</td><td>${esc(g.Equipo)}</td><td><b>${g.Goles}</b></td></tr>`).join('');
+
+        $('#est').innerHTML = `
+            <div class="stats">${resumen}</div>
+            <div class="tarjeta"><h3>Tabla de posiciones</h3><div class="tabla-scroll"><table>
+                <thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Pts</th></tr></thead>
+                <tbody>${posiciones}</tbody></table></div></div>
+            <div class="tarjeta"><h3>Goleadores</h3>${d.goleadores.length
+                ? `<table><thead><tr><th>#</th><th>Jugador</th><th>Equipo</th><th>Goles</th></tr></thead><tbody>${goleadores}</tbody></table>`
+                : '<p class="vacio">Todavía no hay goles registrados.</p>'}</div>`;
+    };
+
+    $('#cargar').addEventListener('click', () => intentar(cargar));
+    await cargar();
+}
+
+/* ---------- Predicciones ---------- */
+
+async function vistaPredicciones() {
+    await cargarCache('partidos');
+
+    $('#vista').innerHTML = `
+        <h2>Predicciones</h2>
+        <div class="tarjeta">
+            <div class="rejilla">
+                <label><span>Partido</span><select id="p_partido"><option value="">Elegí un partido…</option>${htmlOpciones(optPartidos())}</select></label>
+                <div style="align-self:end"><button id="predecir">Predecir (GET /predicciones/{id})</button></div>
+            </div>
+        </div>
+        <div id="resultado"></div>`;
+
+    const predecir = async () => {
+        const id = $('#p_partido').value;
+        if (!id) throw new Error('Elegí un partido');
+        const d = await api('GET', '/predicciones/' + id);
+        const p = d.probabilidades;
+        const barra = (t, v) => `<div class="fila-prob"><span>${esc(t)}</span><div class="barra-prob"><i style="width:${v}%"></i></div><b>${v}%</b></div>`;
+        const forma = (e) => `<tr><td>${esc(e.equipo)}</td><td>${e.forma.partidosAnalizados}</td><td>${e.forma.puntosPorPartido}</td><td>${e.forma.golesAFavorPorPartido}</td><td>${e.forma.golesEnContraPorPartido}</td></tr>`;
+        const h = d.historialDirecto;
+
+        $('#resultado').innerHTML = `
+            <div class="tarjeta">
+                <h3>${esc(d.partido.Local)} vs ${esc(d.partido.Visitante)}</h3>
+                ${barra('Gana ' + d.partido.Local, p.local)}
+                ${barra('Empate', p.empate)}
+                ${barra('Gana ' + d.partido.Visitante, p.visitante)}
+                <p>Pronóstico: <b>${esc(d.pronostico.resultado)}</b> · marcador sugerido <b>${esc(d.pronostico.marcador)}</b> · goles esperados ${d.golesEsperados.local} - ${d.golesEsperados.visitante}</p>
+                <div class="tabla-scroll"><table>
+                    <thead><tr><th>Equipo</th><th>Partidos analizados</th><th>Pts por partido</th><th>GF por partido</th><th>GC por partido</th></tr></thead>
+                    <tbody>${forma(d.local)}${forma(d.visitante)}</tbody></table></div>
+                <p>Historial directo: ${h.partidos} partido(s) · victorias del local ${h.victoriasLocal} · empates ${h.empates} · victorias del visitante ${h.victoriasVisitante}</p>
+                <p class="nota">${esc(d.nota)}</p>
+            </div>`;
+    };
+
+    $('#predecir').addEventListener('click', () => intentar(predecir));
+
+    if (estado.params && estado.params.idPartido) {
+        $('#p_partido').value = String(estado.params.idPartido);
+        await predecir();
+    }
+}
+
+/* ---------- Navegación ---------- */
+
+const VISTAS = {
+    equipos: () => vistaCrud('equipos'),
+    jugadores: () => vistaCrud('jugadores'),
+    partidos: () => vistaCrud('partidos'),
+    eventos: vistaEventos,
+    notas: () => vistaCrud('notas'),
+    articulos: vistaArticulos,
+    estadisticas: vistaEstadisticas,
+    predicciones: vistaPredicciones
+};
+
+const MENU = [
+    ['equipos', 'Equipos'], ['jugadores', 'Jugadores'], ['partidos', 'Partidos'], ['eventos', 'Eventos'],
+    ['notas', 'Notas'], ['articulos', 'Artículos'], ['estadisticas', 'Estadísticas'], ['predicciones', 'Predicciones']
+];
+
+function irA(vista, params) {
+    estado.vista = vista;
+    estado.params = params || null;
+    document.querySelectorAll('#menu button').forEach((b) => b.classList.toggle('activa', b.dataset.v === vista));
+    return intentar(VISTAS[vista]);
+}
+
+$('#menu').innerHTML = MENU.map(([v, t]) => `<button data-v="${v}">${esc(t)}</button>`).join('');
+$('#menu').addEventListener('click', (e) => {
+    const boton = e.target.closest('button[data-v]');
+    if (boton) irA(boton.dataset.v);
+});
+
+// Estado inicial de la API y primera pantalla
+api('GET', '/', undefined, { log: false }).then(() => {}, () => {});
+irA('partidos');
+</script>
+</body>
+</html>
